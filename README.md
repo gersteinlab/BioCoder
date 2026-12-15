@@ -57,27 +57,22 @@ Note that there are also some scripts that assist with the manual annotation of 
 
 ### Custom Python Parsing
 
-In order to perform custom parsing on a Python repository, one can use the `parse.py` file under `parsing/FunctionExtractors/parse.py`. Before running one must make sure that a `json_files` folder must be in the same repository as `parse.py` as well as a`github_repos` folder must be in the same repository as `parse.py`. In the `github_repos` folder, one can include the physical repositories that one desires to parse. In order to run `parse.py` one must define the `PACKAGE_DIRECTORY`, `PACKAGE_NAME`, and `REPO_AUTHOR` variables. For instance, if you want to parse the files under the `Bio/AlignIO` folder in the `biopython` repository, with the author of the repository also being `biopython`, then you would set
-```python
-PACKAGE_DIRECTORY = biopython/Bio/AlignIO
-PACKAGE_NAME = AlignIO
-REPO_AUTHOR = biopython
-```
-and here is some sample code to run the parser:
-```python
-import os, subprocess
+The [Python extractor](parsing/FunctionExtractors/PythonFunctionExtractor/parse.py) runs locally with Python 3.10 or newer, `astor`, and `pandas`. From the repository root, try it on a small package:
 
-directory = 'biopython/Bio/AlignIO'
-author = 'biopython'
+```sh
+cd parsing/FunctionExtractors/PythonFunctionExtractor
+mkdir -p github_repos/demo/arithmetic json_files
+printf 'def add(a, b):\n    return a + b\n' > github_repos/demo/arithmetic/ops.py
 
-os.environ['PACKAGE_DIRECTORY'] = os.path.join('./github_repos', directory)
-package_name = directory.split('/')[-1]
-os.environ['PACKAGE_NAME'] = package_name
-os.environ['REPO_AUTHOR'] = author
-subprocess.run('python3 parse.py', shell=True)
+PACKAGE_DIRECTORY=./github_repos/demo/arithmetic \
+PACKAGE_NAME=arithmetic \
+REPO_AUTHOR=demo-owner \
+python3 parse.py
 ```
 
-The result will be a file named `{PACKAGE_NAME}_functions.json` which includes the main json file containing all the parsed functions. There will also be a file named `AlignIO_file_imports.json` which includes the import packages necessary to complete the parsing.
+Check `json_files/arithmetic_functions.json` for the signature `def add(a, b)` and `json_files/arithmetic_file_imports.json` for the module `arithmetic.ops`.
+
+To parse your own checkout, put it under `github_repos/` and set `PACKAGE_DIRECTORY` to `./github_repos/<repository>/<package>`. Keep the leading `./` because the parser uses the third path component as the repository name. Set `PACKAGE_NAME` to the package name and `REPO_AUTHOR` to the repository owner. Both output filenames use `PACKAGE_NAME` as their prefix.
 
 ## Loading the dataset
 The dataset is located in the `datasets` folder. Most of the following steps require the data to be structured as follows:
